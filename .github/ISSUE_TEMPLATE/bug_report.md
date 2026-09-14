@@ -1,7 +1,7 @@
 ---
 name: Bug report
 about: Create a report to help us improve
-title: ''
+title: Bug Report
 labels: bug
 assignees: ''
 type: Bug
@@ -9,31 +9,24 @@ type: Bug
 ---
 
 **Describe the bug**
-> A clear and concise description of what the bug is.
+> Description Here
 
 **To Reproduce**
 > Steps to reproduce the behavior:
-> 1. Go to '...'
-> 2. Click on '....'
-> 3. Scroll down to '....'
-> 4. See error
-
-**Expected behavior**
-> A clear and concise description of what you expected to happen.
-
+> 1. ...
+> 2. ...
+---
+**Expected behaviour**
+> ...
+---
 **Screenshots**
-> If applicable, add screenshots to help explain your problem.
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+| Screenshot 1 | Screenshot 2 |
+| --- | --- |
+|  |  |
+---
+**Logs**
+> **Insert the attachment link to your logs here.** Or, if you're evil, just paste it in. Nobody's stopping you.
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
-
-**Additional context**
-> Add any other context about the problem here.
+**Context and clues**
+> Something about this bug might need context. <ins>Put your most vital clues here.</ins>
