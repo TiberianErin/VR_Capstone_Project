@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class FollowFeet : MonoBehaviour
 {
-    private float playerHeight;
+    private float playerHeight = 0f;
     [Range(0.05f, 1.0f)]
     public float heightMult = 1.0f;
     private Transform skull;
@@ -16,8 +16,7 @@ public class FollowFeet : MonoBehaviour
     {
         skull = transform;
         feet = skull.parent.Find(feetName);
-        playerHeight = Mathf.Abs(feet.position.y - skull.position.y);
-
+        if(playerHeight == 0f){playerHeight = Mathf.Abs(feet.position.y - skull.position.y);}
     }
 
     // Update is called once per frame
