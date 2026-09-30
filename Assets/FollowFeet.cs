@@ -5,11 +5,11 @@ using UnityEngine;
 public class FollowFeet : MonoBehaviour
 {
     private float playerHeight = 0f;
-    [Range(0.05f, 1.0f)]
-    public float heightMult = 1.0f;
+    [Range(-1.0f, 0.0f)]
+    public float heightMult = -0.4f;
     private Transform skull;
     private Transform feet;
-    private string feetName = "PlayerLocoball";
+    private string feetName = "LocoballTrack";
 
     // Start is called before the first frame update
     void Start()
