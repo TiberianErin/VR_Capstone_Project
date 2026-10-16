@@ -6,7 +6,6 @@ public class VRPlayer : MonoBehaviour
     public Transform head;
     public Transform leftHand;
     public Transform rightHand;
-
     void Update()
     {
         // Head tracking
