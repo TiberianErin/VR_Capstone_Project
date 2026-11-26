@@ -21,6 +21,10 @@ public class VRPlayer : MonoBehaviour
         if (target == null)
             return;
 
+        VRHandGrabber handGrabber = target.GetComponent<VRHandGrabber>();
+        if (handGrabber != null && handGrabber.IsHandLockedToItem)
+            return;
+
         InputDevice device = InputDevices.GetDeviceAtXRNode(node);
 
         if (!device.isValid)
