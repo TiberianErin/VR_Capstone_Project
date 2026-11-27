@@ -1,55 +1,91 @@
 using UnityEngine;
 
-/// <summary>Unscrews ScrewHoldInPlace components when a held screwdriver is twisted against them.</summary>
+/// <summary>Starts visible screw rotation while this held tool remains against a screw.</summary>
+[RequireComponent(typeof(AudioSource))]
 public class Screwdriver : MonoBehaviour
 {
-    [Min(1f)] public float degreesToUnscrew = 360f;
+    public AudioClip screwingClip;
+    public AudioClip unscrewingClip;
+    public Transform driverTip;
+    [Min(0f)] public float tipContactRadius = 0.015f;
 
     Item screwdriverItem;
-    ScrewHoldInPlace currentScrew;
-    Quaternion previousRotation;
-    float accumulatedTwist;
+    AudioSource audioSource;
+    ScrewHoldInPlace[] screws;
+    float nextScrewRefresh;
 
     void Awake()
     {
         screwdriverItem = GetComponentInParent<Item>();
-    }
-
-    void OnTriggerEnter(Collider other)
-    {
-        ScrewHoldInPlace screw = other.GetComponentInParent<ScrewHoldInPlace>();
-        if (screw == null || currentScrew == screw) return;
-        currentScrew = screw;
-        previousRotation = transform.rotation;
-        accumulatedTwist = 0f;
-    }
-
-    void OnTriggerStay(Collider other)
-    {
-        if (currentScrew == null || other.GetComponentInParent<ScrewHoldInPlace>() != currentScrew) return;
-        if (screwdriverItem == null || screwdriverItem.HolderCount == 0)
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        audioSource.loop = true;
+        if (driverTip == null) driverTip = FindNamedChild("Driver");
+        if (driverTip == null)
         {
-            previousRotation = transform.rotation;
-            return;
+            driverTip = transform;
+            Debug.LogWarning("Screwdriver could not find a child named 'Driver'; using its own transform as the tip.", this);
+        }
+        RefreshScrews();
+    }
+
+    void Update()
+    {
+        if (Time.time >= nextScrewRefresh) RefreshScrews();
+
+        VRHandGrabber hand = screwdriverItem != null ? screwdriverItem.HeldBy : null;
+        bool isHeld = hand != null;
+        bool triggerHeld = isHeld && hand.TriggerHeld;
+        bool playingScrewing = false;
+        bool playingUnscrewing = false;
+        for (int i = 0; i < screws.Length; i++)
+        {
+            ScrewHoldInPlace screw = screws[i];
+            if (screw == null) continue;
+            bool touching = isHeld && CollidersOverlap(screw);
+            screw.SetScrewdriverContact(touching, triggerHeld);
+            playingScrewing |= touching && !triggerHeld && screw.IsBeingScrewed;
+            playingUnscrewing |= touching && triggerHeld && screw.IsBeingUnscrewed;
         }
 
-        Quaternion delta = transform.rotation * Quaternion.Inverse(previousRotation);
-        delta.ToAngleAxis(out float angle, out Vector3 axis);
-        Vector3 worldScrewAxis = currentScrew.transform.TransformDirection(currentScrew.screwAxis.normalized);
-        float signedAngle = Vector3.Dot(axis, worldScrewAxis) < 0f ? -angle : angle;
-        accumulatedTwist += signedAngle;
-        previousRotation = transform.rotation;
-
-        if (Mathf.Abs(accumulatedTwist) >= Mathf.Max(1f, degreesToUnscrew))
-        {
-            currentScrew.Unscrew();
-            currentScrew = null;
-        }
+        SetLoopingClip(playingUnscrewing ? unscrewingClip : (playingScrewing ? screwingClip : null));
     }
 
-    void OnTriggerExit(Collider other)
+    void RefreshScrews()
     {
-        if (currentScrew != null && other.GetComponentInParent<ScrewHoldInPlace>() == currentScrew)
-            currentScrew = null;
+        screws = FindObjectsOfType<ScrewHoldInPlace>();
+        nextScrewRefresh = Time.time + 0.5f;
+    }
+
+    void SetLoopingClip(AudioClip clip)
+    {
+        if (audioSource.clip == clip) return;
+        audioSource.Stop();
+        audioSource.clip = clip;
+        if (clip != null) audioSource.Play();
+    }
+
+    bool CollidersOverlap(ScrewHoldInPlace screw)
+    {
+        Collider[] screwColliders = screw.GetComponentsInChildren<Collider>();
+        float contactRadius = Mathf.Max(0f, tipContactRadius);
+        float contactRadiusSquared = contactRadius * contactRadius;
+        for (int i = 0; i < screwColliders.Length; i++)
+        {
+            Collider screwCollider = screwColliders[i];
+            if (screwCollider == null || !screwCollider.enabled) continue;
+            Vector3 closestPoint = screwCollider.ClosestPoint(driverTip.position);
+            if ((closestPoint - driverTip.position).sqrMagnitude <= contactRadiusSquared) return true;
+        }
+        return false;
+    }
+
+    Transform FindNamedChild(string childName)
+    {
+        Transform[] children = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+            if (children[i] != transform && children[i].name == childName) return children[i];
+        return null;
     }
 }
