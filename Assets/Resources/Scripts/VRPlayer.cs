@@ -6,7 +6,6 @@ public class VRPlayer : MonoBehaviour
     public Transform head;
     public Transform leftHand;
     public Transform rightHand;
-
     void Update()
     {
         // Head tracking
@@ -20,6 +19,10 @@ public class VRPlayer : MonoBehaviour
     void UpdateNode(Transform target, XRNode node)
     {
         if (target == null)
+            return;
+
+        VRHandGrabber handGrabber = target.GetComponent<VRHandGrabber>();
+        if (handGrabber != null && handGrabber.IsHandLockedToItem)
             return;
 
         InputDevice device = InputDevices.GetDeviceAtXRNode(node);
