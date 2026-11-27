@@ -21,6 +21,11 @@ public class Item : MonoBehaviour
     [Tooltip("When false, the item stays fixed and a grabbing hand locks to it instead.")]
     public bool IsMovable = true;
 
+    [Header("Immovable constraints")]
+    [Tooltip("When enabled, this item is immovable while any listed Rigidbody is kinematic. Non-kinematic or missing entries are removed automatically.")]
+    public bool useHoldInPlaceConstraints;
+    public List<Rigidbody> holdInPlaceConstraints = new List<Rigidbody>();
+
     [Tooltip("Allow a second hand to grab this item.")]
     public bool allowTwoHanded;
     [Tooltip("Make the hand's physics body dynamic while pulling this immovable item.")]
@@ -59,6 +64,7 @@ public class Item : MonoBehaviour
     private readonly List<VRHandGrabber> holders = new List<VRHandGrabber>(2);
     private Light handheldLight;
     private bool previousMovableState;
+    private bool hadHoldConstraints;
 
     void Awake()
     {
@@ -70,6 +76,19 @@ public class Item : MonoBehaviour
 
     void Update()
     {
+        if (useHoldInPlaceConstraints)
+        {
+            for (int i = holdInPlaceConstraints.Count - 1; i >= 0; i--)
+            {
+                Rigidbody constraint = holdInPlaceConstraints[i];
+                if (constraint == null || !constraint.isKinematic)
+                    holdInPlaceConstraints.RemoveAt(i);
+            }
+
+            hadHoldConstraints = holdInPlaceConstraints.Count > 0;
+            IsMovable = !hadHoldConstraints;
+        }
+
         if (previousMovableState != IsMovable)
         {
             if (holders.Count == 0) Body.isKinematic = !IsMovable;
@@ -80,6 +99,16 @@ public class Item : MonoBehaviour
         float flicker = Mathf.Sin(Time.time * lightFlickerSpeed) * 0.65f +
                         Mathf.Sin(Time.time * lightFlickerSpeed * 2.37f) * 0.35f;
         handheldLight.intensity = lightIntensity * (1f + flicker * lightFlickerAmount);
+    }
+
+    public void AddHoldInPlaceConstraint(Rigidbody constraint)
+    {
+        if (constraint == null) return;
+        useHoldInPlaceConstraints = true;
+        if (!holdInPlaceConstraints.Contains(constraint)) holdInPlaceConstraints.Add(constraint);
+        hadHoldConstraints = true;
+        IsMovable = false;
+        if (Body != null && holders.Count == 0) Body.isKinematic = true;
     }
 
     void CreateHandheldLight()
