@@ -95,7 +95,6 @@ public class Item : MonoBehaviour
         handheldLight.intensity = lightIntensity;
         handheldLight.shadows = LightShadows.None;
         handheldLight.renderMode = LightRenderMode.ForceVertex;
-        handheldLight.lightmapBakeType = LightmapBakeType.Realtime;
     }
 
     public Transform AttachTransform
