@@ -3,7 +3,12 @@ guid: 8045c1672c7900c49813d9b309390f42
 ModelImporter:
   serializedVersion: 25
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: waterUtility
+    second: {fileID: 2100000, guid: 589aa1e6eb426bf409662d9276406e36, type: 2}
   materials:
     importMaterials: 1
     materialName: 0

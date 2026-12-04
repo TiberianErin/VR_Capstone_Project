@@ -20,7 +20,7 @@ BlendTree:
   - serializedVersion: 2
     m_Motion: {fileID: 4319578227759069403, guid: ddbf5f2e47b469849b00daba2a37c76c,
       type: 3}
-    m_Threshold: 0.2
+    m_Threshold: 0.14285715
     m_Position: {x: -1, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
@@ -29,7 +29,7 @@ BlendTree:
   - serializedVersion: 2
     m_Motion: {fileID: 1765107264982725809, guid: ddbf5f2e47b469849b00daba2a37c76c,
       type: 3}
-    m_Threshold: 0.4
+    m_Threshold: 0.2857143
     m_Position: {x: 1, y: 1}
     m_TimeScale: 1
     m_CycleOffset: 0
@@ -38,7 +38,7 @@ BlendTree:
   - serializedVersion: 2
     m_Motion: {fileID: 2975840473380586655, guid: ddbf5f2e47b469849b00daba2a37c76c,
       type: 3}
-    m_Threshold: 0.6
+    m_Threshold: 0.42857143
     m_Position: {x: 2, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
@@ -47,7 +47,7 @@ BlendTree:
   - serializedVersion: 2
     m_Motion: {fileID: -5342942575804636833, guid: ddbf5f2e47b469849b00daba2a37c76c,
       type: 3}
-    m_Threshold: 0.8
+    m_Threshold: 0.5714286
     m_Position: {x: 1, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
@@ -56,8 +56,26 @@ BlendTree:
   - serializedVersion: 2
     m_Motion: {fileID: 7003827532937691473, guid: ddbf5f2e47b469849b00daba2a37c76c,
       type: 3}
-    m_Threshold: 1
+    m_Threshold: 0.71428573
     m_Position: {x: 2, y: 1}
+    m_TimeScale: 1
+    m_CycleOffset: 0
+    m_DirectBlendParameter: grip
+    m_Mirror: 0
+  - serializedVersion: 2
+    m_Motion: {fileID: 2423963411066994129, guid: ddbf5f2e47b469849b00daba2a37c76c,
+      type: 3}
+    m_Threshold: 0.85714287
+    m_Position: {x: 0, y: 1}
+    m_TimeScale: 1
+    m_CycleOffset: 0
+    m_DirectBlendParameter: grip
+    m_Mirror: 0
+  - serializedVersion: 2
+    m_Motion: {fileID: 3132857102219763581, guid: ddbf5f2e47b469849b00daba2a37c76c,
+      type: 3}
+    m_Threshold: 1
+    m_Position: {x: 2, y: 2}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: grip
@@ -105,19 +123,19 @@ AnimatorController:
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
-    m_Controller: {fileID: 0}
+    m_Controller: {fileID: 9100000}
   - m_Name: trigger
     m_Type: 1
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
-    m_Controller: {fileID: 0}
+    m_Controller: {fileID: 9100000}
   - m_Name: holdType
     m_Type: 3
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
-    m_Controller: {fileID: 0}
+    m_Controller: {fileID: 9100000}
   m_AnimatorLayers:
   - serializedVersion: 5
     m_Name: Base Layer

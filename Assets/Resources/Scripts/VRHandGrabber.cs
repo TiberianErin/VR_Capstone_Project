@@ -6,6 +6,7 @@ public class VRHandGrabber : MonoBehaviour
 {
     public XRNode controller = XRNode.RightHand;
     public float grabRadius = 0.18f;
+    [Min(0f), Tooltip("Maximum distance for long-distance item grabbing.")]
     public float distanceGrabRange = 5f;
     [Tooltip("Radius around a ray hit to search for a nearby grabbable item.")]
     public float rayAssistRadius = 0.2f;
@@ -50,7 +51,7 @@ public class VRHandGrabber : MonoBehaviour
     private Rigidbody handBody;
     private Transform physicalHand;
     private Rigidbody trackedBody;
-    private FixedJoint handFollowJoint;
+    private ConfigurableJoint handFollowJoint;
     private Collider physicalCollider;
     private Collider[] handColliders;
     private Collider[] playerColliders;
@@ -85,12 +86,15 @@ public class VRHandGrabber : MonoBehaviour
         }
     }
 
+    public bool TriggerHeld { get; private set; }
+
     bool UsesPhysicalHandPhysics
     {
         get
         {
             return heldItem != null &&
-                   (heldItem.HolderCount > 1 || (heldAsStaticTarget && heldItem.physicalHandsWhenPulled));
+                   (heldItem.HolderCount > 1 ||
+                    (heldItem.IsMovable && heldItem.allowTwoHanded && heldItem.physicalHandsWhenPulled));
         }
     }
 
@@ -182,6 +186,7 @@ public class VRHandGrabber : MonoBehaviour
             device.TryGetFeatureValue(CommonUsages.gripButton, out gripHeld);
             device.TryGetFeatureValue(CommonUsages.triggerButton, out triggerHeld);
         }
+        TriggerHeld = triggerHeld;
         if (gripHeld != gripWasHeld)
         {
             Debug.Log(name + " grip " + (gripHeld ? "held" : "released"), this);
@@ -239,6 +244,14 @@ public class VRHandGrabber : MonoBehaviour
                 candidate = FindAvailableItemNear(hit.point, out endPoint);
         }
 
+        if (candidate != null)
+        {
+            float maxRangeSquared = range * range;
+            Vector3 grabPoint = candidate.GetClosestGrabPoint(origin).position;
+            if ((grabPoint - origin).sqrMagnitude > maxRangeSquared)
+                candidate = null;
+        }
+
         SetRayTarget(candidate, candidate != null ? endPoint : Vector3.zero);
         grabRay.startWidth = rayWidth;
         grabRay.endWidth = rayWidth;
@@ -246,7 +259,7 @@ public class VRHandGrabber : MonoBehaviour
         grabRay.endColor = highlightColor;
         grabRay.SetPosition(0, origin);
         grabRay.SetPosition(1, endPoint);
-        grabRay.enabled = heldItem == null;
+        grabRay.enabled = heldItem == null && rayTarget != null;
     }
 
     void SetRayTarget(Item item, Vector3 point)
@@ -476,18 +489,21 @@ public class VRHandGrabber : MonoBehaviour
         }
 
         IgnoreHeldItemHandCollisions(true);
+        IgnoreHeldItemPlayerCollisions(true);
     }
 
     void BeginMovableHold()
     {
         heldAsStaticTarget = false;
-        heldBody.isKinematic = false;
-        heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        heldBody.isKinematic = !heldItem.allowTwoHanded;
+        if (heldItem.allowTwoHanded)
+            heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         heldBody.velocity = Vector3.zero;
         heldBody.angularVelocity = Vector3.zero;
 
         AlignHeldItemToConfiguredPose();
-        BeginPhysicalHandLinks();
+        if (heldItem.allowTwoHanded)
+            BeginPhysicalHandLinks();
     }
 
     void BeginPhysicalHandLinks()
@@ -498,11 +514,29 @@ public class VRHandGrabber : MonoBehaviour
         handBody.rotation = transform.rotation;
         handBody.isKinematic = false;
         handBody.useGravity = false;
-        handFollowJoint = physicalHand.gameObject.AddComponent<FixedJoint>();
+        handFollowJoint = physicalHand.gameObject.AddComponent<ConfigurableJoint>();
         handFollowJoint.connectedBody = trackedBody;
         handFollowJoint.enableCollision = false;
         handFollowJoint.breakForce = Mathf.Infinity;
         handFollowJoint.breakTorque = Mathf.Infinity;
+        handFollowJoint.xMotion = ConfigurableJointMotion.Free;
+        handFollowJoint.yMotion = ConfigurableJointMotion.Free;
+        handFollowJoint.zMotion = ConfigurableJointMotion.Free;
+        handFollowJoint.angularXMotion = ConfigurableJointMotion.Free;
+        handFollowJoint.angularYMotion = ConfigurableJointMotion.Free;
+        handFollowJoint.angularZMotion = ConfigurableJointMotion.Free;
+        JointDrive positionDrive = new JointDrive
+        {
+            positionSpring = 1800f,
+            positionDamper = 100f,
+            maximumForce = 10000f
+        };
+        handFollowJoint.xDrive = positionDrive;
+        handFollowJoint.yDrive = positionDrive;
+        handFollowJoint.zDrive = positionDrive;
+        handFollowJoint.rotationDriveMode = RotationDriveMode.Slerp;
+        handFollowJoint.slerpDrive = positionDrive;
+        handFollowJoint.targetRotation = Quaternion.identity;
 
         holdJoint = physicalHand.gameObject.AddComponent<FixedJoint>();
         holdJoint.connectedBody = heldBody;
@@ -519,10 +553,28 @@ public class VRHandGrabber : MonoBehaviour
         Collider[] itemColliders = heldItem.GetComponentsInChildren<Collider>();
         for (int i = 0; i < itemColliders.Length; i++)
         {
-            if (physicalCollider != null) Physics.IgnoreCollision(physicalCollider, itemColliders[i], ignore);
-            if (handColliders == null) continue;
-            for (int j = 0; j < handColliders.Length; j++)
-                if (handColliders[j] != null) Physics.IgnoreCollision(handColliders[j], itemColliders[i], ignore);
+            Collider itemCollider = itemColliders[i];
+            if (itemCollider == null) continue;
+            if (physicalCollider != null && physicalCollider != itemCollider)
+                Physics.IgnoreCollision(physicalCollider, itemCollider, ignore);
+            if (handColliders != null)
+                for (int j = 0; j < handColliders.Length; j++)
+                    if (handColliders[j] != null && handColliders[j] != itemCollider)
+                        Physics.IgnoreCollision(handColliders[j], itemCollider, ignore);
+        }
+    }
+
+    void IgnoreHeldItemPlayerCollisions(bool ignore)
+    {
+        Collider[] itemColliders = heldItem.GetComponentsInChildren<Collider>();
+        if (playerColliders == null) return;
+        for (int i = 0; i < itemColliders.Length; i++)
+        {
+            Collider itemCollider = itemColliders[i];
+            if (itemCollider == null) continue;
+            for (int j = 0; j < playerColliders.Length; j++)
+                if (playerColliders[j] != null && playerColliders[j] != itemCollider)
+                    Physics.IgnoreCollision(playerColliders[j], itemCollider, ignore);
         }
     }
 
@@ -541,6 +593,7 @@ public class VRHandGrabber : MonoBehaviour
         bool movableHandedItem = heldItem.IsMovable;
         heldItem.Release(this);
         bool itemStillHeld = heldItem.HolderCount > 0;
+        if (!itemStillHeld) IgnoreHeldItemPlayerCollisions(false);
         if (!itemStillHeld && movableHandedItem && !heldAsStaticTarget)
         {
             heldBody.velocity = handVelocity;
@@ -560,6 +613,11 @@ public class VRHandGrabber : MonoBehaviour
         handFollowJoint = null;
         if (returnHandToController && isActiveAndEnabled)
             BeginHandReturnToController();
+    }
+
+    public void ReleaseHeldItem(Item item)
+    {
+        if (item != null && heldItem == item) Release();
     }
 
     void UpdateHeldItemMode()
@@ -801,7 +859,7 @@ public class VRHandGrabber : MonoBehaviour
         physicalHand.SetPositionAndRotation(trackedPosition, trackedRotation);
         handBody.position = trackedPosition;
         handBody.rotation = trackedRotation;
-        if (heldItem.IsMovable) heldBody.isKinematic = false;
+        if (heldItem.IsMovable) heldBody.isKinematic = !heldItem.allowTwoHanded;
         if (heldItem.HolderCount > 1)
         {
             heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -914,6 +972,11 @@ public class VRHandGrabber : MonoBehaviour
     {
         if (heldItem == null || heldBody == null || physicalHand == null) return;
         if (heldAsStaticTarget || holdTransition != HoldTransition.None) return;
+        if (!heldItem.allowTwoHanded)
+        {
+            AlignHeldItemToConfiguredPose();
+            return;
+        }
         Vector3 positionOffset = GetEffectiveHoldPositionOffset();
         Vector3 rotationOffset = GetEffectiveHoldRotationOffset();
         if (appliedHoldPositionOffset == positionOffset &&
@@ -929,7 +992,8 @@ public class VRHandGrabber : MonoBehaviour
 
     void AlignHeldItemToConfiguredPose()
     {
-        GetHeldItemPose(physicalHand.position, physicalHand.rotation, out Vector3 itemPosition, out Quaternion itemRotation);
+        Transform handPose = UsesPhysicalHandPhysics ? physicalHand : transform;
+        GetHeldItemPose(handPose.position, handPose.rotation, out Vector3 itemPosition, out Quaternion itemRotation);
         heldBody.transform.SetPositionAndRotation(itemPosition, itemRotation);
         appliedHoldPositionOffset = GetEffectiveHoldPositionOffset();
         appliedHoldRotationOffset = GetEffectiveHoldRotationOffset();
